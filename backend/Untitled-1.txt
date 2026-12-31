@@ -1,0 +1,75 @@
+try:
+        # with urllib.request.urlopen(req, timeout=120) as resp:
+        #     result = json.loads(resp.read().decode("utf-8"))
+        # text_out = result["candidates"][0]["content"]["parts"][0]["text"]
+        # parsed = json.loads(text_out)
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+
+        text_out = result["candidates"][0]["content"]["parts"][0]["text"]
+        parsed = json.loads(text_out)
+        valid_groups = {"Vegetable", "Fruit", "Meat & Seafood", "Bakery & Pantry", "Unknown"}
+        group = parsed.get("group", "Unknown")
+        if group not in valid_groups:
+            group = "Unknown"
+        return {
+            "configured": True,
+            "item": {
+                "name": str(parsed.get("name", "Grocery Item")).strip(),
+                "rawLabel": f"Gemini Vision: {parsed.get('name', '')}",
+                "group": group,
+                "confidence": int(max(1, min(99, float(parsed.get("confidence", 92))))),
+                "estimatedPriceUSD": float(parsed.get("estimatedPriceUSD", 2.99)),
+                "unit": str(parsed.get("unit", "lb")),
+                "tip": str(parsed.get("tip", "Store in a cool, dry place or refrigerate for freshness.")),
+                "emoji": str(parsed.get("emoji", "🥬")),
+                "matchedCatalog": True,
+            },
+            "message": None,
+        }
+    # except urllib.error.HTTPError as exc:
+    #     err_text = exc.read().decode("utf-8", errors="ignore")
+    #     raise HTTPException(
+    #         status_code=502,
+    #         detail=f"Gemini Vision API error ({exc.code}): {err_text[:180]}",
+    #     )
+    except urllib.error.HTTPError as exc:
+        err_text = exc.read().decode("utf-8", errors="ignore")
+        raise HTTPException(
+            status_code=502,
+            detail=f"Gemini API error ({exc.code}): {err_text[:300]}"
+        )
+    # except Exception as exc:
+    #     raise HTTPException(
+    #         status_code=502,
+    #         detail=f"Gemini Vision request failed: {exc}",
+    #     )
+    except (socket_module.timeout, TimeoutError) as exc:
+        raise HTTPException(
+            status_code=504,
+            detail="Gemini Vision API timed out. Please try again."
+        )
+
+    except OSError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Network error while connecting to Gemini: {exc}"
+        )
+
+    except urllib.error.URLError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Gemini connection failed: {exc.reason}"
+        )
+
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Invalid Gemini response: {exc}"
+        )
+
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Gemini Vision request failed: {exc}"
+        )

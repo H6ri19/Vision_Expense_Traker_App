@@ -1,0 +1,10 @@
+{
+  "name": "Vision Expense Tracker",
+  "short_name": "Vision Expenses",
+  "description": "Smart expense tracker with Food Vision AI, receipt OCR, Fingerprint/Face ID login, and recipes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "orientation": "portrait"
+}
